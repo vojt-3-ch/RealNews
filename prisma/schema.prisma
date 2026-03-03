@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SourceItem {
+  id             String   @id @default(cuid())
+  source         String
+  guidOrLinkHash String   @unique
+  rawTitle       String
+  rawDescription String?
+  rawLink        String
+  pubDate        DateTime?
+  enclosureUrl   String?
+  createdAt      DateTime @default(now())
+}
+
+model Article {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  subtitle    String?
+  content     String
+  keyFacts    Json?
+  tags        String[]
+  imageUrl    String?
+  publishedAt DateTime?
+  sourceName  String
+  sourceUrl   String
+  toneLevel   Int      @default(8)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  clientId  String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+

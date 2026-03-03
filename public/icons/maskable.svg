@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b0f19"/>
+  <g fill="#e6e7ee">
+    <path d="M132 176h248v30H132zM132 238h248v30H132zM132 300h180v30H132z"/>
+    <circle cx="370" cy="144" r="10" opacity=".6"/>
+    <circle cx="392" cy="168" r="6" opacity=".35"/>
+  </g>
+  <text x="256" y="438" text-anchor="middle" font-family="Georgia, serif" font-size="44" fill="#e6e7ee">TRN</text>
+</svg>
+

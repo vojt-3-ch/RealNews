@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b0f19"/>
+  <g fill="#e6e7ee">
+    <path d="M140 170h232v28H140zM140 230h232v28H140zM140 290h168v28H140z"/>
+    <path d="M370 324c0 42-34 76-76 76H218c-42 0-76-34-76-76V188c0-42 34-76 76-76h76c42 0 76 34 76 76v136Zm-28 0V188c0-27-21-48-48-48h-76c-27 0-48 21-48 48v136c0 27 21 48 48 48h76c27 0 48-21 48-48Z" opacity=".35"/>
+  </g>
+  <text x="256" y="430" text-anchor="middle" font-family="Georgia, serif" font-size="44" fill="#e6e7ee">TRN</text>
+</svg>
+
