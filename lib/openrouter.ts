@@ -143,8 +143,8 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': referer,
-        'X-Title': 'TheOnlyRealNews',
+        'HTTP-Referer': 'https://theonlyrealnews.vercel.app',
+        'X-Title': 'TheOnlyRealNews Fake News Generator',
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({

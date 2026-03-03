@@ -13,41 +13,53 @@ Prémiově vypadající „seriózní" news web (Next.js 15 App Router) s absurd
 - PWA (service worker přes `@ducanh2912/next-pwa`) + offline cache (Dexie)
 - Volitelně Web Push (`web-push` + VAPID)
 
-## Rychlý start (lokální Postgres zdarma přes Docker)
-1) Nainstaluj závislosti:
+## ⚡ Rychlý Start
+
+### 1. Stačí vložit API klíč
+
+TheOnlyRealNews potřebuje pouze **jeden** konfigurační parametr:
 
 ```bash
+# V .env.local nastav:
+OPENROUTER_API_KEY=sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+**OpenRouter podporuje stovky modelů** - můžeš použít jakýkoli model. Doporučené modely:
+- `anthropic/claude-3.5-sonnet` (výchozí)
+- `xai/grok-beta`
+- `google/gemini-2.0-flash`
+- `openai/gpt-4o`
+
+Volitelně můžeš změnit model v `OPENROUTER_MODEL`:
+
+```bash
+OPENROUTER_MODEL=anthropic/claude-3.5-sonnet
+```
+
+### 2. Spustit
+
+```bash
+# Nainstalovat závislosti
 npm install
-```
 
-2) Spusť Postgres:
+# Vytvořit databázi
+npx prisma db push
 
-```bash
-docker compose up -d
-```
-
-3) Vytvoř `.env.local` podle `.env.example` a nastav:
-
-```text
-postgresql://realnews:realnews@localhost:5432/realnewsDATABASE_URL="?schema=public"
-CRON_SECRET="dev-secret"
-LLM_PROVIDER="mock"
-```
-
-4) Migruj DB a spusť dev server:
-
-```bash
-npm run prisma:migrate
+# Spustit vývojový server
 npm run dev
 ```
 
-5) Naplň feed:
-- otevři appku a klikni **CHAOS MODE** (vygeneruje dávku článků), nebo
-- zavolej refresh endpoint:
+### 3. Otevři http://localhost:3000
 
-```bash
-curl -X POST http://localhost:3000/api/cron/refresh -H "x-cron-secret: dev-secret"
-```
+Appka je připravena! Bez API klíče funguje v mock režimu s předgenerovanými absurdními články.
+
+---
+
+**Žádné další nastavení není potřeba!** 
+
+- Žádné kategorie, filtry, vyhledávání
+- Žádné nastavení intenzity - vždy MAXIMÁLNÍ CHAOS 10/10
+- Všechny články jsou vždy radikální/absurdní
 
 ## Produkce (Vercel + „zadarmo" refresh každých 10 min)
 Vercel free tier neumí spolehlivý cron po 5–10 minutách, proto používáme GitHub Actions scheduler.

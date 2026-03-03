@@ -8,13 +8,7 @@ import { transformArticle } from "@/lib/providers/llm";
 export const runtime = "nodejs";
 
 const BodySchema = z.object({
-  count: z.number().int().min(1).max(25).default(12),
-  settings: z
-    .object({
-      toneLevel: z.number().int().min(1).max(10).default(8),
-      biasPreset: z.string().optional()
-    })
-    .default({ toneLevel: 8 })
+  count: z.number().int().min(1).max(25).default(12)
 });
 
 function safeTeaser(raw?: string | null) {
@@ -93,7 +87,7 @@ export async function POST(req: Request) {
               publishedAt: item.pubDate ?? null,
               sourceName: item.sourceName,
               sourceUrl: item.link,
-              toneLevel: body.settings.toneLevel
+              toneLevel: 10
             },
             select: { id: true }
           }));
@@ -102,7 +96,7 @@ export async function POST(req: Request) {
         const transformed = await transformArticle({
           rawTitle: item.title,
           rawSummary: item.description ?? null,
-          settings: body.settings
+          settings: { toneLevel: 10 }
         });
 
         await prisma.article.update({

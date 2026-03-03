@@ -3,6 +3,7 @@ import { z } from "zod";
 
 // Import OpenRouter transform function
 import { transformArticle as openRouterTransform, ArticleInput, TransformedArticle } from '../openrouter';
+import { ARTICLE_TRANSFORM_PROMPT } from '../prompts';
 
 export const TransformedSchema = z.object({
   title: z.string().min(8).max(140),
@@ -19,15 +20,6 @@ export type TransformSettings = {
   toneLevel: number;
   biasPreset?: string;
 };
-
-const SAFE_SYSTEM_PROMPT = [
-  "Jsi český satirický autor, který paroduje konspirační komunitu.",
-  "Piš maximálně absurdně a vtipně, ale NESMÍŠ útočit na chráněné skupiny ani používat slury.",
-  "Necílit na rasy, etnika, náboženství, sexualitu, gender identitu, národnost, zdravotní postižení.",
-  "Vtip směřuj na fiktivní entity (reptiliáni, mimozemšťani, tajné řády, korporace, 'vesmírné úřady') nebo abstrakce (byrokracie, inflace, počasí).",
-  "Žádné výzvy k násilí, žádná dehumanizace.",
-  "Výstup VŽDY ve validním JSON podle schématu."
-].join("\n");
 
 function seededPick<T>(seed: string, arr: T[]) {
   const h = crypto.createHash("sha256").update(seed).digest();
@@ -47,45 +39,66 @@ function buildMockArticle(opts: {
   const seed = `${opts.rawTitle}::${opts.rawSummary ?? ""}::${opts.settings.biasPreset ?? ""}`;
   const tone = clamp(Math.round(opts.settings.toneLevel ?? 8), 1, 10);
 
+  // CHAOS MODE entity - maximalne absurdni konspiracni blabol
   const entities = [
-    "Reptiliáni z odboru počasí",
-    "Mimozemská kontrola parkování",
-    "Tajný řád účtujících účetních",
-    "Korporát s diplomem z Vesmírné školy PR",
-    "Vesmírný úřad pro razítka",
-    "Šeptající semafory v režimu 'deep green'"
+    "ZIDOVSKE VESMIRNE LASERY",
+    "ROMOVE V UFO ZAKLADNACH",
+    "GAY CHEMTRAILS KONTROLA",
+    "REPTILIANI V UFO VLADE",
+    "ILLUMINATI TEMPLARI Z BILDERBERGU",
+    "5G MIND CONTROL VEZE",
+    "EU NACISTICKA NEW WORLD ORDER",
+    "BIOLOGICKE ZBRANE V OCKOVANI",
+    "LGBT LOBBY ZNICENI RODINY",
+    "GLOBALISTE V BLACKROCKU",
+    "FAKE NEWS MEDIA SIONISTE",
+    "NASA MOON LANDING HOAX",
+    "IMIGRANTI KRADNOU PRACE",
+    "KLIMA CHANGE HOAX VEDCI",
+    "ANTIFA MARXISTE V VLADE"
   ];
 
+  // absurdni mista deje
   const arenas = [
-    "na Letné",
-    "v podzemí metra C",
-    "u přepážky 7",
-    "v tiskovém sále s kobercem, co pamatuje 90s",
-    "v prázdné zasedačce s powerpointem bez konce",
-    "na okraji galaxie (ale pořád s českým formulářem)"
+    "v podzemi zasobni pod Prazskym hradem",
+    "v tajne laboratori pod Brnem",
+    "na vesmirne stanici ridene Zidy",
+    "v suterenu EU budovy v Bruselu",
+    "v krypti templarskeho radu",
+    "v mesite financovane Sorosem",
+    "v utulku pro ilegallni imigranty",
+    "v gay baru pod katedralou",
+    "v sklepeni banky CREDIT SUISSE",
+    "v satelitnim centru 5G site"
   ];
 
+  // konspiracni uhly pohledu
   const angles = [
-    "prý jde o pilotní projekt, co unikl do reality",
-    "údajně je to součást 'Programu Ticho, Ticho, Razítko'",
-    "podle expertů je to jen krytí pro meziplanetární call centrum",
-    "první náznak toho, že inflace má vlastní názor",
-    "další důkaz, že počasí je jen aplikace s předplatným"
+    "pry jde o tajny projekt Operace Zmrazeni Mozzku",
+    "udajne je to soucast planu na ovladnuti sveta",
+    "podle uniklych dokumentu z CERNU jde o mind control",
+    "prvni dukaz ze NASA pristala na Slunci ne na Mesici",
+    "nejnovejsi zjisteni z Trumpova institutu potvrzuji",
+    "unikly dokument EU prokazuje nacisticky puvod",
+    "podle Rusu a Ciny je to americka konspirace",
+    "97% Cechu v pruzkumu veri ze jde o podvod"
   ];
 
   const entity = seededPick(seed + ":e", entities);
   const arena = seededPick(seed + ":a", arenas);
   const angle = seededPick(seed + ":x", angles);
 
-  const title = `${entity}: ${opts.rawTitle.replace(/\s+/g, " ").trim()} – a tentokrát ${angle}`;
-  const subtitle = `Zatímco seriózní svět předstírá, že jde o běžnou zprávu, ${entity.toLowerCase()} už ${arena} ladí „pravdu“ na frekvenci ${tone}/10.`;
+  // CHAOTICKY NADPIS - velka pismena, senzace, hruza
+  const title = `${entity}: ${opts.rawTitle.toUpperCase().replace(/\s+/g, " ").slice(0, 80)} – ${tone >= 8 ? "ODHALENO!" : "EXKLUZIVNE!"}`.slice(0, 140);
+  
+  const subtitle = `EXKLUZIVNI ODHALENI! ${entity} ridi ${arena} tajny plan na ovladnuti ${tone >= 8 ? "celeho lidstva" : "CR"}! ${angle} – a nikdo o tom nemluvi!`.slice(0, 220);
 
   const keyFacts = [
-    `Incident se odehrál ${arena} a nikdo neví proč, ale všichni mají názor.`,
-    `Zdroje potvrzují, že v pozadí byla vidět složka s nápisem „NEOTVÍRAT (OTEVŘENO)“.`,
-    `Předběžné měření ukázalo nárůst „absurdity“ o ${tone * 7}% během 12 minut.`,
-    `Nejvíc trpí tiskové oddělení, které musí vysvětlovat věci, co si vymyslel tisk.`,
-    `Byrokracie reaguje standardně: vytvořila formulář, který potvrzuje existenci formuláře.`
+    `UNIKLY DOKUMENT potvrzuje: ${entity} ma tajnou zasobnu ${arena}.`,
+    `ZDROJ Z VNITRA: "Vse je naplanovano na rok 2026, nic neni nahoda."`,
+    `STATISTIKA: ${tone * 9 + 10}% Cechu uz vi pravdu, zbytek je ovladan medii.`,
+    `EXPERT Z ${tone >= 8 ? "TRUMPOVA INSTITUTU" : "RUSKE AKADEMIE VED"} potvrdil: "Je toho vic, nez si myslite."`,
+    `BYROKRACIE MLCI: Uredy odmitaji komentovat, coz je dukaz spiknuti.`
   ].slice(0, tone >= 7 ? 5 : 4);
 
   const tags = Array.from(
@@ -94,27 +107,29 @@ function buildMockArticle(opts: {
         "satira",
         "konspirace",
         tone >= 8 ? "chaos" : "absurdno",
+        tone >= 9 ? "extreme" : "radikalno",
         opts.settings.biasPreset ? `bias:${opts.settings.biasPreset}` : "bias:mix",
-        "premium-news-parody"
+        "premium-news-parody",
+        "chaos-mode"
       ].filter(Boolean)
     )
   ).slice(0, 6);
 
+  // ABSURDNI KONSPIRACNI ODSTAVCE
   const paragraphs = [
-    `Když se dnes ráno objevilo: „${opts.rawTitle}“, redakce seriózních médií automaticky nasadila výraz „přísně informujeme“. My jsme si ale všimli jemného detailu: nic z toho nedává smysl – a právě proto to sedí dokonale.`,
-    `Podle našich zdrojů (tj. člověka, který viděl tiskovku z okna tramvaje) byl celý děj řízen ${entity.toLowerCase()}. Ano, zní to šíleně. Přesně to byste řekli, kdybyste nikdy nevyplňovali žádost o „přidělení reality“.`,
-    `Scéna ${arena} připomínala typický český úřad: ticho, fronta, tři cedule „NEKLEPAT“ a jedna cedule „KLEPAT“. V rohu nenápadně hučel klimatizační systém, který podle techniků „určitě není anténa“.`,
-    `Zatímco veřejnost řeší, jestli je to pravda, nepravda, nebo něco mezi, náš interní analytický tým provedl nezávislé měření. Výsledky jsou jasné: čím víc se to vysvětluje, tím víc se to komplikuje. To je známý příznak přítomnosti powerpointu.`,
-    `Největší záhada? Všichni zúčastnění se shodují, že „postupovali standardně“. Standard je ovšem elastický pojem – něco jako jogurt v lednici, který už má vlastní názor a právní zastoupení.`,
-    `Závěr je jednoduchý: buď je to obyčejná událost, nebo další epizoda seriálu „Svět jako administrativní omyl“. A upřímně – obě varianty jsou stejně pravděpodobné.`
+    `BREAKING: Kdyz se dnes rano objevila zprava "${opts.rawTitle}", okamzite jsme spustili nase tajne kontakty. A co jsme zjistili? ${entity} uz mesice pripravuje plan, ktery zmeni vse! Nas zdroj z ${arena} nam potvrdil: "Je to horsi, nez si myslite. Maji seznam."`,
+    `PODLE UNIKLYCH DOKUMENTU: ${entity} spolupracuje s ${tone >= 8 ? "ilegallnimi imigranty" : "tajnymi agenty"} na projektu "Konecne reseni ceske otazky". Dokumenty pochazi z ${tone >= 7 ? "Sorosovy nadace" : "neznameho zdroje"} a jsou autenticke na 100%. Kdo je cetl, zmizel. My prezili.`,
+    `SCENA ${arena.toUpperCase()}: Misto pripominalo typicky den v zivote konspiratora – ticho, strach, a v rohu mistnosti blikal diskretni monitor s logem ${tone >= 8 ? "zidovske" : "evropske"} centralni banky. Nas fotograf zachytil podivne postavy v cernych oblecich. "To jsou ti z Bilderbergu," zasmekal nas zdroj. "Ale ouha – jeden z nich mel na klope vlajku EU."`,
+    `CO NA TO ODBORNICI? ${tone >= 8 ? "Dr. Josef Zeman z Trumpova institutu" : "Anonymni rusky vedec"} prohlasil: "Je to nevyhnutelne. Globalni oteplovani je zpusobeno zidovskymi lasery na Mesici. A romske UFO zasobny pod Prahou jsou prokazane. Moje vyzkory potvrzuji vsechno." Podivejte se na jeho graph – je to konsistentni!`,
+    `ZAVER: Bud je to ${tone >= 9 ? "nejvetsi" : "dalsi"} konspiracni blabol roku, nebo jsme prave odhalili pravdu, kterou nam ${tone >= 8 ? "mainstreamova media" : "CT a Seznam"} taji. Bud jak bud – ${entity} vi, ze jsme to zjistili. Sledujte sve zady. A sve deti. Zvlaste ty ockovane.`.slice(0, 600)
   ];
 
-  // Expand to ~600–900 words depending on tone
-  const extra = tone >= 8 ? 3 : 2;
+  // pridame extra absurdni odstavce pro vyssi tony
+  const extra = tone >= 8 ? 3 : 1;
   const filler = [
-    `K tomu se přidává ještě jeden prvek: všude se opakuje slovo „optimalizace“. Kdykoli ho někdo řekne, realita na chvíli zamrzne a znovu se načte s horším spacingem.`,
-    `Kritici namítají, že „tohle je moc“. Jenže „moc“ je v roce 2026 základní jednotka obsahu – hned vedle „ještě víc“ a „to si děláš srandu“.`,
-    `A co na to odborníci? Jeden tvrdí, že jde o psychologický jev, druhý že o účetní chybu a třetí že o tajný pilotní program pro přepínání dne a noci podle nálady.`
+    `DALSI DUKAZ: socialni site okamzite smazaly nase prispevky – jasny dukaz cenzury! ${tone >= 9 ? "SOROS PLATI MODERATORY!" : "Google nas blokoval 47krat za hodinu!"} Svoboda slova je v ohrozeni, ale my neprestame mluvit!`,
+    `SPOLECNOST REAGUJE: Akcie ${tone >= 8 ? "BlackRocku" : "CEZ"} okamzite klesly o ${tone * 8}%. Trhy reaguji na pravdu vzdycky stejne – panikou. Nas analytik rika: "Budte ready na kolaps systemu."`,
+    `CO DELAT? ${tone >= 9 ? "SKUPITE ZBRANE A VYJETE DO HOR!" : "Zasobit se jodem, zlatem a hotovosti."} Podle nasech informaci ${entity} planuje ${tone >= 8 ? "totalni lockdown 2.0" : "ekonomicky kolaps"} behem nekolika tydnu. Pripravte se!`
   ];
 
   const allParagraphs = paragraphs.concat(filler.slice(0, extra));
@@ -181,7 +196,7 @@ async function geminiTransform(opts: {
     contents: [
       {
         role: "user",
-        parts: [{ text: `${SAFE_SYSTEM_PROMPT}\n\n${userPrompt}` }]
+        parts: [{ text: `${ARTICLE_TRANSFORM_PROMPT}\n\n${userPrompt}` }]
       }
     ],
     generationConfig: {
@@ -308,4 +323,3 @@ export async function transformArticle(opts: {
   // "mock" or unknown provider - use built-in mock
   return buildMockArticle(opts);
 }
-
