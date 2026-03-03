@@ -29,7 +29,8 @@ export default async function ArticlePage({
       imageUrl: true,
       publishedAt: true,
       sourceName: true,
-      sourceUrl: true
+      sourceUrl: true,
+      toneLevel: true
     }
   });
 
@@ -105,7 +106,12 @@ export default async function ArticlePage({
               {article.sourceName}
             </a>
           </p>
-          <ArticleShareButtons />
+          <ArticleShareButtons 
+            title={article.title}
+            slug={slug}
+            sourceUrl={article.sourceUrl}
+            toneLevel={article.toneLevel}
+          />
         </footer>
       </article>
     </SiteShell>

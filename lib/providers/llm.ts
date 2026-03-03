@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { z } from "zod";
 
+// Import OpenRouter transform function
+import { transformArticle as openRouterTransform, ArticleInput, TransformedArticle } from '../openrouter';
+
 export const TransformedSchema = z.object({
   title: z.string().min(8).max(140),
   subtitle: z.string().min(10).max(220),
@@ -223,6 +226,59 @@ async function geminiTransform(opts: {
   return transformed;
 }
 
+/**
+ * Transformuje článek pomocí OpenRouter API
+ * Adaptér který převádí mezi formáty
+ */
+async function openRouterTransformAdapter(opts: {
+  rawTitle: string;
+  rawSummary?: string | null;
+  settings: TransformSettings;
+}): Promise<Transformed> {
+  // Konverze z formátu lib/providers/llm.ts do formátu openrouter
+  const articleInput: ArticleInput = {
+    title: opts.rawTitle,
+    subtitle: opts.rawSummary ?? undefined,
+    content: opts.rawSummary ?? '',
+  };
+
+  // Volání OpenRouter transformace
+  const transformed = await openRouterTransform(articleInput);
+
+  // Konverze z openrouter formátu do formátu Transformed
+  // OpenRouter vrací: title, subtitle, content, keyFacts, hateLevel
+  // My potřebujeme: title, subtitle, content, keyFacts, toneLevel, tags
+  
+  // Odhadneme toneLevel z hateLevel
+  const toneLevelMap: Record<TransformedArticle['hateLevel'], number> = {
+    'LOW': 3,
+    'MEDIUM': 5,
+    'HIGH': 7,
+    'EXTREME': 9
+  };
+  
+  const toneLevel = opts.settings.toneLevel ?? toneLevelMap[transformed.hateLevel] ?? 5;
+
+  // Generujeme tagy na základě obsahu
+  const tags = [
+    'satira',
+    'konspirace',
+    transformed.hateLevel === 'EXTREME' || transformed.hateLevel === 'HIGH' ? 'chaos' : 'absurdno',
+    opts.settings.biasPreset ? `bias:${opts.settings.biasPreset}` : 'bias:mix',
+    'premium-news-parody',
+    'openrouter'
+  ].slice(0, 6);
+
+  return {
+    title: transformed.title,
+    subtitle: transformed.subtitle,
+    content: transformed.content,
+    keyFacts: transformed.keyFacts,
+    toneLevel,
+    tags
+  };
+}
+
 export async function transformArticle(opts: {
   rawTitle: string;
   rawSummary?: string | null;
@@ -235,10 +291,21 @@ export async function transformArticle(opts: {
       return await geminiTransform(opts);
     } catch {
       // fall back to mock
+      console.warn("[LLM] Gemini failed, falling back to mock");
       return buildMockArticle(opts);
     }
   }
 
+  if (provider === "openrouter") {
+    try {
+      return await openRouterTransformAdapter(opts);
+    } catch (err) {
+      console.warn(`[LLM] OpenRouter failed: ${err}, falling back to mock`);
+      return buildMockArticle(opts);
+    }
+  }
+
+  // "mock" or unknown provider - use built-in mock
   return buildMockArticle(opts);
 }
 

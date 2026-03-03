@@ -1,6 +1,6 @@
 # TheOnlyRealNews
 
-Prémiově vypadající „seriózní“ news web (Next.js 15 App Router) s absurdní satirou v češtině.
+Prémiově vypadající „seriózní" news web (Next.js 15 App Router) s absurdní satirou v češtině.
 
 > Poznámka: Aplikace záměrně paroduje konspirační styl. **Negeneruje nenávist vůči chráněným skupinám**.
 
@@ -29,7 +29,7 @@ docker compose up -d
 3) Vytvoř `.env.local` podle `.env.example` a nastav:
 
 ```text
-DATABASE_URL="postgresql://realnews:realnews@localhost:5432/realnews?schema=public"
+postgresql://realnews:realnews@localhost:5432/realnewsDATABASE_URL="?schema=public"
 CRON_SECRET="dev-secret"
 LLM_PROVIDER="mock"
 ```
@@ -49,7 +49,7 @@ npm run dev
 curl -X POST http://localhost:3000/api/cron/refresh -H "x-cron-secret: dev-secret"
 ```
 
-## Produkce (Vercel + „zadarmo“ refresh každých 10 min)
+## Produkce (Vercel + „zadarmo" refresh každých 10 min)
 Vercel free tier neumí spolehlivý cron po 5–10 minutách, proto používáme GitHub Actions scheduler.
 
 1) Deploy na Vercel
@@ -93,7 +93,94 @@ Endpointy:
 ## Uživatelské UI
 - Header: logo, search, theme toggle, **CHAOS MODE**, Settings
 - Levý sidebar: sekce
-- Pravý sloupec: „Trendy teď“, „Doporučujeme“
+- Pravý sloupec: „Trendy teď", „Doporučujeme"
 - Feed: grid/list + infinite scroll
 - Detail: `/clanek/[slug]`
 
+---
+
+## 🚀 Deploy na Vercel
+
+### ⚡ Quick Deploy (1 kliknutí)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/RealNews)
+
+Klikni na tlačítko výše, přihlas se do Vercel a postupuj podle instrukcí. Vercel automaticky rozpozná Next.js projekt a nakonfiguruje build.
+
+### 📋 Manuální deploy
+
+1. **Vytvoř Vercel projekt**
+   - Jdi na [vercel.com/new](https://vercel.com/new)
+   - Importuj GitHub repozitář
+
+2. **Nastav Build**
+   - Framework Preset: `Next.js`
+   - Build Command: `npm run build` (nebo nechat prázdné)
+   - Output Directory: `.next` (nebo nechat prázdné)
+
+3. **Doporučené nastavení**
+   - **Region**: `Frankfurt (eu-central-1)` - nejbližší pro ČR
+   - **Node.js Version**: `18.x` nebo vyšší
+
+4. **Nastav Environment Variables** (viz sekce níže)
+
+### 🌐 External Database (Neon / Supabase)
+
+Pro Vercel free tier doporučujeme tyto PostgreSQL providers:
+
+#### Neon (doporučeno)
+- ** zdarma**: 512 MB storage, 1 project, suspends after 5 min inactivity
+- **Jak nastavit**:
+  1. Vytvoř účet na [neon.tech](https://neon.tech)
+  2. Vytvoř nový project → zkopíruj connection string
+  3. V connection stringu nahraď `sslmode=require` za `?schema=public&sslmode=require`
+
+#### Supabase
+- ** zdarma**: 500 MB database, 2 GB bandwidth
+- **Jak nastavit**:
+  1. Vytvoř účet na [supabase.com](https://supabase.com)
+  2. Vytvoř nový project → Settings → Database
+  3. Zkopíruj Connection string
+
+### 🔧 Environment proměnné
+
+Nastav tyto proměnné v **Vercel Dashboard → Settings → Environment Variables**:
+
+| Proměnná | Popis | Povinné | Výchozí hodnota |
+|----------|-------|---------|-----------------|
+| `DATABASE_URL` | PostgreSQL connection string (Neon/Supabase) | **Ano** | - |
+| `CRON_SECRET` | Secret token pro cron endpoint (náhodný string) | **Ano** | - |
+| `LLM_PROVIDER` | LLM provider pro transformaci článků | Ne | `mock` |
+| `GEMINI_API_KEY` | Google Gemini API key (pro `gemini` provider) | Ne | - |
+| `OPENROUTER_API_KEY` | OpenRouter API key (pro `openrouter` provider) | Ne | - |
+| `REPLICATE_API_TOKEN` | Replicate API token (pro image generation) | Ne | - |
+| `VAPID_SUBJECT` | VAPID subject (mailto: URL pro push) | Ne | - |
+| `VAPID_PUBLIC_KEY` | VAPID public key | Ne | - |
+| `VAPID_PRIVATE_KEY` | VAPID private key | Ne | - |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public VAPID key pro client | Ne | - |
+| `NEXT_PUBLIC_SITE_URL` | Public URL webu (pro OpenRouter) | Ne | - |
+
+#### Minimální nastavení pro produkci
+
+```env
+DATABASE_URL="postgresql://user:password@host:5432/db?schema=public&sslmode=require"
+CRON_SECRET="your-secure-random-string"
+LLM_PROVIDER="mock"
+```
+
+### 🔄 Automatický refresh (GitHub Actions)
+
+Vercel free tier cron je omezený, proto použij GitHub Actions:
+
+1. **Přidej GitHub Secrets** (Settings → Secrets and variables → Actions):
+   - `CRON_URL`: `https://<tvuj-projekt>.vercel.app`
+   - `CRON_SECRET`: stejný jako v Vercel
+
+2. **Workflow je již nastaven** v `.github/workflows/refresh.yml` - běží každých 10 minut.
+
+### ✅ Po deployi ověř
+
+1. Otevři svůj Vercel projekt v prohlížeči
+2. Klikni na **CHAOS MODE** pro vygenerování testovacích článků
+3. Ověř, že se články zobrazují ve feedu
+4. Zkontroluj Vercel Dashboard → Functions pro případné chyby

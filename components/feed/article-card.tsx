@@ -22,11 +22,19 @@ function formatTime(iso: string | null) {
 
 export function ArticleCard({ article, viewMode }: { article: ArticleDTO; viewMode: "grid" | "list" }) {
   const image = article.imageUrl;
+  
   return (
-    <Card className={viewMode === "list" ? "overflow-hidden" : "overflow-hidden"}>
-      <Link href={`/clanek/${article.slug}`} className="block focus:outline-none">
+    <Link 
+      href={`/clanek/${article.slug}`} 
+      className="block"
+      aria-label={`Číst celý článek: ${article.title}`}
+    >
+      <Card className="overflow-hidden h-full transition-all duration-200 hover:shadow-lg hover:-translate-y-1 cursor-pointer">
         <div className={viewMode === "list" ? "grid grid-cols-[180px_1fr] gap-0" : ""}>
-          <div className={viewMode === "list" ? "relative h-full min-h-[120px]" : "relative aspect-[4/3] w-full"}>
+          <div 
+            className={viewMode === "list" ? "relative h-full min-h-[120px]" : "relative aspect-[4/3] w-full"}
+            style={{ pointerEvents: "none" }}
+          >
             {image ? (
               <Image
                 src={image}
@@ -40,20 +48,30 @@ export function ArticleCard({ article, viewMode }: { article: ArticleDTO; viewMo
             )}
           </div>
           <CardContent className={viewMode === "list" ? "p-4" : "space-y-2 p-4"}>
-            <div className="line-clamp-2 font-semibold leading-snug tracking-tight">
+            <div 
+              className="line-clamp-2 font-semibold leading-snug tracking-tight"
+              style={{ pointerEvents: "none" }}
+            >
               {article.title}
             </div>
             {article.subtitle && (
-              <p className="line-clamp-2 text-sm text-muted-foreground">{article.subtitle}</p>
+              <p 
+                className="line-clamp-2 text-sm text-muted-foreground"
+                style={{ pointerEvents: "none" }}
+              >
+                {article.subtitle}
+              </p>
             )}
-            <div className="mt-2 flex items-center justify-between gap-3">
+            <div 
+              className="mt-2 flex items-center justify-between gap-3"
+              style={{ pointerEvents: "none" }}
+            >
               <span className="text-xs text-muted-foreground">{formatTime(article.publishedAt)}</span>
               <Badge variant="muted">TheOnlyRealNews</Badge>
             </div>
           </CardContent>
         </div>
-      </Link>
-    </Card>
+      </Card>
+    </Link>
   );
 }
-
