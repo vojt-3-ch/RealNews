@@ -4,6 +4,116 @@ Prémiově vypadající „seriózní" news web (Next.js 15 App Router) s absurd
 
 > Poznámka: Aplikace záměrně paroduje konspirační styl. **Negeneruje nenávist vůči chráněným skupinám**.
 
+---
+
+## 🚀 One-Key Setup for Free OpenRouter Users
+
+Aplikace funguje **zadarmo** s OpenRouter API (100请求/den zdarma) nebo bez jakéhokoliv API v mock režimu.
+
+### 1. Lokální vývoj (npm run dev)
+
+```bash
+# 1. Získej free OpenRouter API key
+goto https://openrouter.ai/keys
+
+# 2. Zkopíruj .env.example do .env.local
+copy .env.example .env.local
+
+# 3. Nastav OPENROUTER_API_KEY
+OPENROUTER_API_KEY=sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# 4. (Volitelně) Nastav lokální PostgreSQL
+docker compose up -d
+
+# 5. Spustit
+npm install
+npm run dev
+```
+
+→ Otevři **http://localhost:3000**
+
+---
+
+### 2. Vercel Deployment
+
+#### One-Click Deploy
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/your-username/RealNews)
+
+#### NEBO CLI Deploy
+
+```bash
+npm i -g vercel
+vercel login
+vercel --prod
+```
+
+#### Nastavení proměnných (Vercel Dashboard → Settings → Environment Variables)
+
+| Proměnná | Hodnota | Povinné |
+|----------|---------|----------|
+| `DATABASE_URL` | [Získej zdarma na Neon](https://neon.tech) - zkopíruj connection string | ✅ Ano |
+| `OPENROUTER_API_KEY` | [Získej zdarma na OpenRouter](https://openrouter.ai/keys) | ✅ Ano |
+| `CRON_SECRET` | Náhodný string (např. `openssl rand -hex 32`) | ✅ Ano |
+| `LLM_PROVIDER` | `openrouter` | Ne (výchozí: mock) |
+
+**💡 Neon tip**: V connection stringu nahraď `sslmode=require` za `?schema=public&sslmode=require`
+
+---
+
+### 3. Docker Deployment
+
+```bash
+# 1. Uprav .env nebo vytvoř .env.prod
+cp .env.example .env.prod
+
+# 2. Nastav proměnné
+OPENROUTER_API_KEY=sk-or-v1-...
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/realnews
+
+# 3. Spust
+docker compose up -d
+```
+
+→ Otevři **http://localhost:3000**
+
+---
+
+### 4. Railway / Render Deployment
+
+#### Railway
+
+1. Přihlas se na [railway.app](https://railway.app)
+2. "New Project" → "Deploy from GitHub repo"
+3. Nastav proměnné:
+   - `DATABASE_URL` (Railway automaticky vytvoří PostgreSQL)
+   - `OPENROUTER_API_KEY`
+   - `CRON_SECRET`
+   - `LLM_PROVIDER=openrouter`
+4. Deploy!
+
+#### Render
+
+1. Přihlas se na [render.com](https://render.com)
+2. "New" → "Web Service"
+3. Připoj GitHub repo
+4. Build command: `npm run build`
+5. Start command: `npm start`
+6. Nastav proměnné jako výše
+
+---
+
+### 📝 Důležité poznámky
+
+| ⚠️ | Info |
+|---|------|
+| **Free tier limit** | OpenRouter: ~100请求/den zdarma (stačí pro osobní použití) |
+| **Fallback** | Pokud narazíš na rate limit, appka automaticky spadne do **mock režimu** (předgenerované absurdní články) |
+| **Satira** | Styl zůstává: **MAXIMÁLNÍ CHAOS 10/10** - všechny články jsou vždy radikální/absurdní česká satira |
+| **Bez API** | Appka funguje i bez jakéhokoliv API klíče v čistém mock režimu |
+
+---
+
 ## Stack
 - Next.js 15 (App Router) + TypeScript (strict)
 - TailwindCSS + shadcn/ui-style komponenty (Radix)

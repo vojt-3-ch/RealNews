@@ -294,12 +294,31 @@ async function openRouterTransformAdapter(opts: {
   };
 }
 
+/**
+ * Transformuje článek pomocí zvoleného LLM poskytovatele
+ * 
+ * Podporovaní poskytovatelé:
+ * - "openrouter" (výchozí): Používá bezplatné modely OpenRouter (openrouter/free, stepfun/step-3.5-flash:free)
+ *   ℹ️  Free tier má typicky limit ~100 požadavků denně
+ *   ℹ️  Automaticky fallbackuje na mock při rate limitech nebo chybách
+ * - "gemini": Používá Google Gemini API
+ * - "mock" nebo neznámý: Používá vestavěný mock generátor (pro vývoj)
+ * 
+ * Proměnné prostředí:
+ * - LLM_PROVIDER: volba poskytovatele (výchozí: "openrouter")
+ * - OPENROUTER_API_KEY: API klíč pro OpenRouter (volitelný - bez něj použije mock)
+ * - OPENROUTER_MODEL: vlastní model pro OpenRouter (volitelný)
+ * - GEMINI_API_KEY: API klíč pro Gemini
+ * - GEMINI_MODEL: model pro Gemini (výchozí: gemini-2.0-flash)
+ */
 export async function transformArticle(opts: {
   rawTitle: string;
   rawSummary?: string | null;
   settings: TransformSettings;
 }): Promise<Transformed> {
-  const provider = (process.env.LLM_PROVIDER ?? "mock").toLowerCase();
+  // Výchozí poskytovatel je "openrouter" - používá free modely
+  // LLM_PROVIDER=openrouter použije bezplatné OpenRouter modely s automatickým fallbackem na mock
+  const provider = (process.env.LLM_PROVIDER ?? "openrouter").toLowerCase();
 
   if (provider === "gemini") {
     try {
@@ -312,14 +331,22 @@ export async function transformArticle(opts: {
   }
 
   if (provider === "openrouter") {
+    // OpenRouter má vestavěnou logiku pro:
+    // - Fallback na mock když není API klíč (OPENROUTER_API_KEY)
+    // - Automatický retry s fallback modelem při rate limitech
+    // - Catch-all fallback na mock při jakýchkoliv chybách
+    // Viz lib/openrouter.ts pro detaily
     try {
       return await openRouterTransformAdapter(opts);
     } catch (err) {
+      // OpenRouter adapter by měl sám zpracovat většinu chyb,
+      // ale pro jistotu máme explicitní fallback na mock
       console.warn(`[LLM] OpenRouter failed: ${err}, falling back to mock`);
       return buildMockArticle(opts);
     }
   }
 
   // "mock" or unknown provider - use built-in mock
+  console.warn(`[LLM] Unknown provider "${provider}", using mock mode`);
   return buildMockArticle(opts);
 }

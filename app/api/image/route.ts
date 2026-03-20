@@ -12,22 +12,38 @@ const BodySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const body = BodySchema.parse(await req.json());
+  try {
+    const body = BodySchema.parse(await req.json());
 
-  const url = await generateImage({
-    prompt: body.prompt,
-    aspectRatio: body.aspectRatio
-  });
+    const url = await generateImage({
+      prompt: body.prompt,
+      aspectRatio: body.aspectRatio
+    });
 
-  if (!url) {
-    return NextResponse.json({ ok: true, imageUrl: null, updated: false });
+    if (!url) {
+      return NextResponse.json({ ok: true, imageUrl: null, updated: false });
+    }
+
+    const updated = await prisma.article.update({
+      where: { id: body.articleId },
+      data: { imageUrl: url }
+    });
+
+    return NextResponse.json({ ok: true, imageUrl: url, updated: true, article: updated });
+  } catch (error) {
+    console.error('[image] Error:', error);
+    
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { ok: false, error: "Neplatný požadavek" },
+        { status: 400 }
+      );
+    }
+    
+    return NextResponse.json(
+      { ok: false, error: "Nepodařilo se vygenerovat obrázek" },
+      { status: 500 }
+    );
   }
-
-  const updated = await prisma.article.update({
-    where: { id: body.articleId },
-    data: { imageUrl: url }
-  });
-
-  return NextResponse.json({ ok: true, imageUrl: url, updated: true, article: updated });
 }
 

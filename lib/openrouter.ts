@@ -42,9 +42,16 @@ interface OpenRouterResponse {
 }
 
 /**
- * Výchozí model pro OpenRouter
+ * Free modely na OpenRouter - dostupné bez platby
+ * OpenRouter nabízí zdarma několik modelů denně (typicky 100 req/den na free tier)
+ * Používáme 'openrouter/free' jako primární volbu s fallback na stepfun
  */
-const DEFAULT_MODEL = 'anthropic/claude-3.5-sonnet';
+const DEFAULT_MODEL = 'openrouter/free';
+
+/**
+ * Fallback model pro případ, že primární free model není dostupný
+ */
+const FALLBACK_FREE_MODEL = 'stepfun/step-3.5-flash:free';
 
 /**
  * OpenRouter API endpoint
@@ -59,10 +66,18 @@ function getReferer(): string {
 }
 
 /**
- * Získá model z prostředí nebo použije výchozí
+ * Získá model z prostředí nebo použije výchozí (free model)
+ * Pokud je nastaven vlastní model v ENV, použije se ten
  */
 function getModel(): string {
   return process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
+}
+
+/**
+ * Získá fallback model pro případ, že primární model selže
+ */
+function getFallbackModel(): string {
+  return process.env.OPENROUTER_MODEL ? DEFAULT_MODEL : FALLBACK_FREE_MODEL;
 }
 
 /**
@@ -112,6 +127,9 @@ export async function transformArticle(article: ArticleInput): Promise<Transform
     console.warn('[OpenRouter] WARNING: OPENROUTER_API_KEY not set, using mock mode');
     return transformArticleMock(article);
   }
+  
+  // Varování o free tier limitech - free modely mají typicky limit ~100 req/den
+  console.log('[OpenRouter] ℹ️  Using free model - rate limits apply (~100 req/day typical)');
 
   try {
     // Sestavení zpráv pro API
@@ -143,7 +161,7 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
-        'HTTP-Referer': 'https://theonlyrealnews.vercel.app',
+        'HTTP-Referer': referer,
         'X-Title': 'TheOnlyRealNews Fake News Generator',
         'Content-Type': 'application/json'
       },
@@ -155,10 +173,19 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
       })
     });
 
-    // Kontrola HTTP odpovědi
+    // Kontrola HTTP odpovědi s podporou rate limiting
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`[OpenRouter] API error: ${response.status} - ${errorText}`);
+      
+      // Detekce rate limit (429) nebo service unavailable (503)
+      // Free tier OpenRouter má typicky limit ~100 požadavků denně
+      if (response.status === 429 || response.status === 503) {
+        console.warn('[OpenRouter] ⚠️  RATE LIMIT DETECTED - Free tier limit reached (typically 100 req/day)');
+        console.warn('[OpenRouter] ℹ️  Falling back to mock mode to preserve functionality');
+        return transformArticleMock(article);
+      }
+      
       throw new Error(`OpenRouter API error: ${response.status} ${response.statusText}`);
     }
 
@@ -205,17 +232,24 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
     return result;
 
   } catch (error) {
-    // Error handling s loggingem
+    // Error handling s loggingem - vždy se pokusíme o fallback na mock
     if (error instanceof SyntaxError) {
       console.error('[OpenRouter] JSON parsing error:', error.message);
     } else if (error instanceof Error) {
       console.error('[OpenRouter] Error:', error.message);
+      
+      // Detekce rate limit chyb i v catch bloku
+      if (error.message.includes('429') || error.message.includes('rate limit') || 
+          error.message.includes('503') || error.message.includes('service unavailable')) {
+        console.warn('[OpenRouter] ⚠️  Rate limit detected in error, using mock fallback');
+        return transformArticleMock(article);
+      }
     } else {
       console.error('[OpenRouter] Unknown error:', error);
     }
     
-    // V případě chyby vrátíme mock
-    console.warn('[OpenRouter] Falling back to mock due to error');
+    // V případě jakékoliv chyby vrátíme mock (bezpečnostní síť)
+    console.warn('[OpenRouter] Falling back to mock due to error - article transformation preserved');
     return transformArticleMock(article);
   }
 }

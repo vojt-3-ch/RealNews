@@ -1,8 +1,14 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+
   "framework": "nextjs",
+
   "buildCommand": "prisma generate && next build",
+
   "installCommand": "npm install",
-  "regions": ["fra1"],
+
+
+
   "functions": {
     "app/api/chaos/route.ts": {
       "maxDuration": 120
@@ -17,6 +23,7 @@
       "maxDuration": 30
     }
   },
+
   "headers": [
     {
       "source": "/(.*)",
