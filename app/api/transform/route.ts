@@ -12,10 +12,10 @@ const BodySchema = z.object({
   rawSummary: z.string().nullable().optional(),
   settings: z
     .object({
-      toneLevel: z.number().int().min(1).max(10).default(8),
+      toneLevel: z.number().int().min(1).max(10).default(10),
       biasPreset: z.string().optional()
     })
-    .default({ toneLevel: 8 })
+    .default({ toneLevel: 10 })
 });
 
 export async function POST(req: Request) {

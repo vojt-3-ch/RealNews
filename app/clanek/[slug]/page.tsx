@@ -57,11 +57,12 @@ export default async function ArticlePage({
           )}
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <Badge variant="muted">TheOnlyRealNews</Badge>
-            {article.tags?.slice(0, 6).map((t) => (
-              <Badge key={t} variant="outline">
-                {t}
-              </Badge>
-            ))}
+            {Array.isArray(article.tags) &&
+              (article.tags as unknown[]).slice(0, 6).map((t) => (
+                <Badge key={String(t)} variant="outline">
+                  {String(t)}
+                </Badge>
+              ))}
           </div>
         </div>
 

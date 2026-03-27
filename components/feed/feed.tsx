@@ -5,8 +5,6 @@ import { ArticleCard, type ArticleDTO } from "@/components/feed/article-card";
 import { ArticleCardSkeleton } from "@/components/feed/article-card-skeleton";
 import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/store/app";
-import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
 import { cacheArticles, loadCachedArticles } from "@/lib/offline/articles-db";
 
 type FeedResponse = {
@@ -16,17 +14,23 @@ type FeedResponse = {
   error?: string;
 };
 
-export function Feed() {
+export type FeedProps = {
+  initialItems?: ArticleDTO[];
+  initialNextCursor?: string | null;
+};
+
+export function Feed({ initialItems = [], initialNextCursor = null }: FeedProps) {
   const feedNonce = useAppStore((s) => s.feedNonce);
 
-  const [items, setItems] = useState<ArticleDTO[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [items, setItems] = useState<ArticleDTO[]>(initialItems);
+  const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
+  const [loading, setLoading] = useState<boolean>(initialItems.length === 0);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef(false);
+  const hydratedRef = useRef(false);
   const DEBOUNCE_MS = 500;
   const lastLoadTimeRef = useRef<number>(0);
 
@@ -99,7 +103,17 @@ export function Feed() {
 
   // Refresh when feedNonce changes
   useEffect(() => {
-    refresh();
+    // První návštěvu umíme naplnit server-side (`initialItems`),
+    // pak už refresh děláme jen při změně `feedNonce` nebo když inicial data chybí.
+    if (hydratedRef.current) {
+      refresh();
+      return;
+    }
+    hydratedRef.current = true;
+
+    if (initialItems.length === 0) {
+      refresh();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedNonce]);
 
@@ -127,20 +141,6 @@ export function Feed() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nextCursor, loadingMore]);
 
-  async function runRefreshNow() {
-    try {
-      // Local refresh: client-triggered. For background refresh use GitHub Actions later.
-      const res = await fetch(`/api/cron/refresh?secret=${encodeURIComponent("local")}`);
-      const json = await res.json();
-      if (!res.ok || !json.ok) throw new Error();
-    } catch {
-      // ignore, since secret likely not set; we still allow feed refresh
-    } finally {
-      await refresh();
-      toast.success("Feed obnoven.");
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -149,13 +149,9 @@ export function Feed() {
             TheOnlyRealNews
           </p>
           <h1 className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
-            Nejnovější dávka „pravdy"
+            Nejnovější dávka &bdquo;pravdy&ldquo; &bdquo;pravdy&ldquo;
           </h1>
         </div>
-        <Button variant="secondary" onClick={runRefreshNow}>
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Obnovit
-        </Button>
       </div>
 
       {error && (
@@ -175,7 +171,7 @@ export function Feed() {
         <div className="rounded-xl border bg-card p-6 text-center">
           <p className="font-semibold">Zatím žádné články.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Počkej na automatický refresh nebo spusť Chaos Mode.
+            Počkej na automatické naplnění databáze.
           </p>
         </div>
       ) : (

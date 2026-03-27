@@ -2,7 +2,6 @@
 
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 export function Header() {
@@ -21,9 +20,6 @@ export function Header() {
             <p className="text-xs text-slate-400 md:text-sm">
               Jediné pravdivé zprávy • Protože ostatní lžou
             </p>
-            <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white animate-pulse">
-              🔥 CHAOS MODE AKTIVNÍ 24/7
-            </span>
           </div>
         </div>
 

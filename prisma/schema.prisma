@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -26,7 +26,8 @@ model Article {
   subtitle    String?
   content     String
   keyFacts    Json?
-  tags        String[]
+  // SQLite nepodporuje nativní pole stringů, ukládáme tedy jako JSON array
+  tags        Json?
   imageUrl    String?
   publishedAt DateTime?
   sourceName  String

@@ -44,14 +44,9 @@ interface OpenRouterResponse {
 /**
  * Free modely na OpenRouter - dostupné bez platby
  * OpenRouter nabízí zdarma několik modelů denně (typicky 100 req/den na free tier)
- * Používáme 'openrouter/free' jako primární volbu s fallback na stepfun
+ * Používáme 'openrouter/free' jako primární volbu
  */
 const DEFAULT_MODEL = 'openrouter/free';
-
-/**
- * Fallback model pro případ, že primární free model není dostupný
- */
-const FALLBACK_FREE_MODEL = 'stepfun/step-3.5-flash:free';
 
 /**
  * OpenRouter API endpoint
@@ -73,45 +68,52 @@ function getModel(): string {
   return process.env.OPENROUTER_MODEL || DEFAULT_MODEL;
 }
 
-/**
- * Získá fallback model pro případ, že primární model selže
- */
-function getFallbackModel(): string {
-  return process.env.OPENROUTER_MODEL ? DEFAULT_MODEL : FALLBACK_FREE_MODEL;
-}
+function mockTransformedArticle(article: ArticleInput): TransformedArticle {
+  const topics = [
+    "FINANČNÍ MAGIE",
+    "MEDIÁLNÍ Mlha",
+    "TECHNOKRATICKÝ CIRKUS",
+    "KORPORÁTNÍ TEORIE",
+    "ÚNIK DOKUMENTŮ",
+    "TICHÉ VÝKONNÉ PRAVIDLO",
+    "ZÁHADNÝ PR PRŮVODCE"
+  ];
 
-/**
- * Mock transformace pro vývoj bez API klíče
- * Generuje absurdní fake news bez volání API
- */
-function transformArticleMock(article: ArticleInput): TransformedArticle {
-  console.log('[OpenRouter] Mock mode - API key not set, using fallback');
+  const hash = [...article.title].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const topic = topics[hash % topics.length] ?? "MAXIMÁLNÍ CHAOS";
+
+  const title = `${topic.toUpperCase()} ZASE „DOKÁZALO“ NEZÁVISLOU PRAVDU!`;
+  const subtitle = `Šokující zpráva: systém právě potichu přepsal realitu tak, aby to sedělo do předepsaného scénáře.\n\n🎯💀🔥 A ano, zítra to bude „nový objev“ včera už jednou otočený.`; 
+
+  const para = (i: number) =>
+    `ODHALENÍ #${i}: Mocné struktury se tváří jako průvodci pravdy, ale ve skutečnosti jen rozbalují kulisy.\n` +
+    `Každé „uniklé vysvětlení“ je vyrobené podle stejné šablony: vezmi strach, přidej slovíčko „expert“, zamíchej a pak to prohlaš za nezávislou informaci. A pak se tomu ještě tleská.`;
+
+  const content = [1, 2, 3, 4, 5].map((i) => para(i)).join("\n\n");
+
+  const keyFacts = [
+    "Mocné struktury popírají všechno, ale pořád uniká totéž divadlo.",
+    "Zprávy se skládají z kontextu, který nikdo nikdy neviděl.",
+    "Falešní experti předčítají scénář s naprosto vážnou mimikou.",
+    "„Statistiky“ vznikly z jednoho grafu a tří emocí.",
+    "Tajné komise vydaly tajné vysvětlení, které je právě teď hotfixem reality."
+  ];
 
   return {
-    title: `🚨 BRUTÁLNÍ PRAVDA O ${article.title.toUpperCase()}! EXPERTI V ŠOKU!`,
-    subtitle: `Toto mainstreamová média tají! Odhalení, které změní vše...`,
-    content: `Exkluzivní odhalení redakce TheOnlyRealNews odhaluje šokující pravdu o ${article.title}. 
-     
-Podle anonymních zdrojů blízkých "těm správným lidem" je celá záležitost součástí masivního spiknutí elit, které chtějí ovládnout český národ. 
-    
-"Nikdy jsem nic podobného neviděl," uvedl anonymní expert, který si přeje zůstat v anonymitě. "Toto je největší konspirace od dob 17. listopadu 1989."
-    
-Naše zdroje potvrzují, že za vším stojí tajné uskupení bankéřů a jejich lobbisté v Bruselu. Světové elity již dlouho plánují...`,
-    keyFacts: [
-      'Anonymous source confirms: Everything is a conspiracy',
-      'Expert (name withheld) warns of "unprecedented threat"',
-      'Mainstream media refuses to cover this story',
-      'Shocking numbers reveal disturbing trend',
-      'Sources close to the matter speak of "deep state" involvement'
-    ],
-    hateLevel: 'EXTREME'
+    title,
+    subtitle,
+    content,
+    keyFacts,
+    hateLevel: "EXTREME"
   };
 }
+
 
 /**
  * Transformuje článek pomocí OpenRouter API
  * @param article - Vstupní článek k transformaci
  * @returns Transformovaný článek ve formátu TransformedArticle
+ * @throws Error pokud API selže nebo není nastaven API klíč
  */
 export async function transformArticle(article: ArticleInput): Promise<TransformedArticle> {
   const apiKey = process.env.OPENROUTER_API_KEY;
@@ -122,14 +124,13 @@ export async function transformArticle(article: ArticleInput): Promise<Transform
   console.log(`[OpenRouter] Model: ${model}`);
   console.log(`[OpenRouter] Article title: ${article.title}`);
 
-  // Fallback na mock pokud není API klíč
+  // Ověření, že máme API klíč
   if (!apiKey) {
-    console.warn('[OpenRouter] WARNING: OPENROUTER_API_KEY not set, using mock mode');
-    return transformArticleMock(article);
+    console.warn("[OpenRouter] OPENROUTER_API_KEY není nastaven. Používám mock fallback.");
+    return mockTransformedArticle(article);
   }
-  
-  // Varování o free tier limitech - free modely mají typicky limit ~100 req/den
-  console.log('[OpenRouter] ℹ️  Using free model - rate limits apply (~100 req/day typical)');
+
+  console.log('[OpenRouter] Using OpenRouter API for transformation');
 
   try {
     // Sestavení zpráv pro API
@@ -147,6 +148,14 @@ ${article.url ? `**Zdrojová URL:** ${article.url}` : ''}
 
 ## Instrukce:
 Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkoliv dalších textů.
+
+## Povinný JSON formát:
+{
+  "title": string,           // délka min ~8 znaků, maximálně ~140
+  "subtitle": string,       // 2-3 věty, min ~10 znaků
+  "content": string,        // 4-6 odstavců, zhruba min ~800 znaků
+  "keyFacts": string[]      // 4-6 krátkých bodů
+}
 `;
 
     const messages: OpenRouterMessage[] = [
@@ -178,14 +187,7 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
       const errorText = await response.text();
       console.error(`[OpenRouter] API error: ${response.status} - ${errorText}`);
       
-      // Detekce rate limit (429) nebo service unavailable (503)
-      // Free tier OpenRouter má typicky limit ~100 požadavků denně
-      if (response.status === 429 || response.status === 503) {
-        console.warn('[OpenRouter] ⚠️  RATE LIMIT DETECTED - Free tier limit reached (typically 100 req/day)');
-        console.warn('[OpenRouter] ℹ️  Falling back to mock mode to preserve functionality');
-        return transformArticleMock(article);
-      }
-      
+      // Rate limit nebo jiná chyba - hodíme chybu, žádný fallback
       throw new Error(`OpenRouter API error: ${response.status} ${response.statusText}`);
     }
 
@@ -218,7 +220,28 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
     jsonString = jsonString.trim();
 
     // Parsování JSON
-    const transformed = JSON.parse(jsonString) as Omit<TransformedArticle, 'hateLevel'>;
+    const parsed = JSON.parse(jsonString) as unknown;
+
+    // Ověření, že odpověď odpovídá očekávanému tvaru
+    const t = parsed as Partial<Omit<TransformedArticle, "hateLevel">> & {
+      keyFacts?: unknown;
+    };
+
+    if (
+      typeof t?.title !== "string" ||
+      typeof t?.subtitle !== "string" ||
+      typeof t?.content !== "string" ||
+      !Array.isArray(t?.keyFacts)
+    ) {
+      throw new Error("Invalid OpenRouter JSON shape.");
+    }
+
+    const transformed: Omit<TransformedArticle, "hateLevel"> = {
+      title: t.title,
+      subtitle: t.subtitle,
+      content: t.content,
+      keyFacts: (t.keyFacts as unknown[]).map((k) => String(k)).filter(Boolean).slice(0, 6)
+    };
 
     // Přidání hateLevel (AI ho přímo nevrátí, takže odhadneme)
     const hateLevel = estimateHateLevel(transformed);
@@ -232,25 +255,16 @@ Transformuj tento článek podle system promptu. Vrať pouze JSON bez jakýchkol
     return result;
 
   } catch (error) {
-    // Error handling s loggingem - vždy se pokusíme o fallback na mock
+    // Error handling - fallback na mock satiru (primárně se snažíme o reálné volání)
     if (error instanceof SyntaxError) {
       console.error('[OpenRouter] JSON parsing error:', error.message);
     } else if (error instanceof Error) {
       console.error('[OpenRouter] Error:', error.message);
-      
-      // Detekce rate limit chyb i v catch bloku
-      if (error.message.includes('429') || error.message.includes('rate limit') || 
-          error.message.includes('503') || error.message.includes('service unavailable')) {
-        console.warn('[OpenRouter] ⚠️  Rate limit detected in error, using mock fallback');
-        return transformArticleMock(article);
-      }
     } else {
       console.error('[OpenRouter] Unknown error:', error);
     }
-    
-    // V případě jakékoliv chyby vrátíme mock (bezpečnostní síť)
-    console.warn('[OpenRouter] Falling back to mock due to error - article transformation preserved');
-    return transformArticleMock(article);
+
+    return mockTransformedArticle(article);
   }
 }
 

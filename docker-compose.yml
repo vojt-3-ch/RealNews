@@ -79,7 +79,7 @@ services:
 # -----------------------------------
 volumes:
   realnews_pg:
-    driver: local
+    driver: local 
 
 # Docker networks for service communication
 # ----------------------------------------

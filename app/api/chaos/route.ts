@@ -81,7 +81,7 @@ export async function POST(req: Request) {
               title: item.title,
               subtitle: safeTeaser(item.description),
               content:
-                "Tento článek čeká na satirickou transformaci. Spusťte později refresh nebo CHAOS MODE.",
+                "Tento článek čeká na satirickou transformaci. Pokud je potřeba, spustí se automatická refresh logika.",
               tags: [],
               imageUrl: item.enclosureUrl ?? null,
               publishedAt: item.pubDate ?? null,
@@ -98,6 +98,8 @@ export async function POST(req: Request) {
           rawSummary: item.description ?? null,
           settings: { toneLevel: 10 }
         });
+
+        console.log(`[chaos] Transformed article "${item.title}":`, transformed);
 
         await prisma.article.update({
           where: { id: article.id },
@@ -130,7 +132,7 @@ export async function POST(req: Request) {
     }
     
     return NextResponse.json(
-      { ok: false, error: "Nepodařilo se spustit CHAOS MODE" },
+      { ok: false, error: "Nepodařilo se spustit transformaci" },
       { status: 500 }
     );
   }

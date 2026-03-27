@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { fetchAndParseRss, RSS_SOURCES } from "@/lib/rss";
 import { slugify } from "@/lib/slug";
 import { canSendPush, sendPushToMany } from "@/lib/push";
+import { transformArticle } from "@/lib/providers/llm";
 
 export const runtime = "nodejs";
 
@@ -11,12 +12,6 @@ function getSecret(req: Request) {
   if (headerSecret) return headerSecret;
   const url = new URL(req.url);
   return url.searchParams.get("secret");
-}
-
-function safeTeaser(raw?: string | null) {
-  const text = (raw ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return null;
-  return text.length > 180 ? `${text.slice(0, 177)}…` : text;
 }
 
 export async function POST(req: Request) {
@@ -68,35 +63,58 @@ export async function POST(req: Request) {
         select: { id: true, createdAt: true }
       });
 
-      // Heuristic: createdAt "now-ish" means it was newly inserted.
-      // Prisma doesn't expose "wasCreated" in upsert; we'll accept slight overcount.
-      // We'll do a cheap existence check for Article by sourceUrl.
+      // Check if article exists for this source URL
       const existingArticle = await prisma.article.findFirst({
         where: { sourceUrl: item.link },
-        select: { id: true }
+        select: { id: true, title: true, subtitle: true, content: true }
       });
 
+      // Transform article using LLM
+      const transformed = await transformArticle({
+        rawTitle: item.title,
+        rawSummary: item.description ?? null,
+        settings: { toneLevel: 10 }
+      });
+
+      let created;
       if (!existingArticle) {
+        // Create new article with transformed content
         const slug = `${slugify(item.title)}-${item.guidOrLinkHash.slice(0, 8)}`;
-        const created = await prisma.article.create({
+        created = await prisma.article.create({
           data: {
             slug,
-            title: item.title,
-            subtitle: safeTeaser(item.description),
-            content:
-              "Tento článek čeká na satirickou transformaci. Spusťte později refresh nebo CHAOS MODE.",
-            tags: [],
+            title: transformed.title,
+            subtitle: transformed.subtitle,
+            content: transformed.content,
+            keyFacts: transformed.keyFacts,
+            tags: transformed.tags,
             imageUrl: item.enclosureUrl ?? null,
             publishedAt: item.pubDate ?? null,
             sourceName: item.sourceName,
             sourceUrl: item.link,
-            toneLevel: 8
+            toneLevel: transformed.toneLevel
           },
           select: { id: true, slug: true, title: true }
         });
         insertedArticles++;
+        // Track newest article for push notification
         newestArticleSlug = created.slug;
         newestArticleTitle = created.title;
+      } else {
+        // Update existing article with transformed content
+        // This ensures articles are always transformed, even if they were created before
+        await prisma.article.update({
+          where: { id: existingArticle.id },
+          data: {
+            title: transformed.title,
+            subtitle: transformed.subtitle,
+            content: transformed.content,
+            keyFacts: transformed.keyFacts,
+            tags: transformed.tags,
+            toneLevel: transformed.toneLevel
+          }
+        });
+        created = { id: existingArticle.id, slug: '', title: transformed.title };
       }
 
       // Best-effort count: if item was unique, upsert created.

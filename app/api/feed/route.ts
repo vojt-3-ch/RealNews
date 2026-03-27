@@ -11,14 +11,22 @@ export async function GET(req: Request) {
     const cursor = url.searchParams.get("cursor");
     const category = url.searchParams.get("category");
     const search = url.searchParams.get("q");
+    const since = url.searchParams.get("since");
 
     // Build where clause for filtering
     const where: Record<string, unknown> = {};
 
-    // Category filter - using tags array
-    if (category && category !== "all") {
-      where.tags = { has: category };
+    // Filter for articles created after a certain time (for showing only new articles)
+    if (since) {
+      const sinceDate = new Date(since);
+      if (!Number.isNaN(sinceDate.getTime())) {
+        where.createdAt = { gte: sinceDate };
+      }
     }
+
+    // Poznámka: Na SQLite nemáme nativní pole stringů pro `tags` (ukládáme jako JSON),
+    // proto zatím neděláme server-side filtr podle kategorie.
+    // Parametr `category` je zachován kvůli kompatibilitě.
 
     // Search filter - search in title and content
     if (search && search.trim()) {

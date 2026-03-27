@@ -5,10 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   Copy, 
-  Link as LinkIcon, 
   Twitter, 
   ExternalLink,
-  Share2,
   Check
 } from "lucide-react";
 import { toast } from "sonner";
